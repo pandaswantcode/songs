@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex">
+<title>Mystery song</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#111;color:#fff;font:18px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;text-align:center}
+#disc{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;border:0;color:#111;font:800 24px system-ui;cursor:pointer;background:radial-gradient(circle,#fff 0 31%,transparent 31.5%),repeating-radial-gradient(circle,#000 0 4px,#3a3a3a 4px 5px);box-shadow:0 0 0 3px #fff}
+#disc:focus-visible{outline:4px solid #ffd23f;outline-offset:6px}#disc:disabled{opacity:.5}
+#box{width:min(100%,480px);aspect-ratio:16/9}#box iframe{width:100%;height:100%;border:0}
+p{margin:0;max-width:32ch}#bar{width:min(100%,480px);height:8px;background:#444;border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#fff}
+[hidden]{display:none!important}
+</style></head><body>
+<button id="disc" disabled>Loading</button>
+<p id="msg">Tap play, then turn the phone face down. The video shows the song's name.</p>
+<div id="box" hidden><div id="yt"></div></div><div id="bar" hidden><i></i></div>
+<script src="songs.js"></script>
+<script>
+const $=id=>document.getElementById(id),code=(location.search.slice(1)||location.hash.slice(1)).toLowerCase(),song=window.SONGS&&SONGS[code];
+let player,tick;
+const say=t=>$('msg').textContent=t;
+function finish(text){clearInterval(tick);if(player){player.destroy();player=null}$('box').innerHTML='<div id="yt"></div>';$('box').hidden=$('bar').hidden=true;$('disc').hidden=false;$('disc').disabled=false;$('disc').textContent='Play again';say(text)}
+function play(){
+  const [id,start,len]=song;$('disc').hidden=true;$('box').hidden=$('bar').hidden=false;$('bar').firstChild.style.width=0;
+  say('Turn the phone face down. If nothing plays, tap the video.');
+  player=new YT.Player('yt',{videoId:id,host:'https://www.youtube-nocookie.com',playerVars:{autoplay:1,start,playsinline:1,controls:0,rel:0,fs:0,disablekb:1,iv_load_policy:3,origin:location.origin},events:{
+    onReady:e=>e.target.playVideo(),
+    onError:e=>finish('This video is unavailable (error '+e.data+'). Draw another card.'),
+    onStateChange:e=>{if(e.data===0)finish('Time is up. What year was it?')}}});
+  tick=setInterval(()=>{if(!player||!player.getCurrentTime||player.getPlayerState()!==1)return;
+    const t=player.getCurrentTime()-start;if(t<0)return;$('bar').firstChild.style.width=Math.min(100,t/len*100)+'%';
+    if(t>=len)finish('Time is up. What year was it?')},200);
+}
+if(!song){$('disc').hidden=true;say(code?'This card was not recognised.':'Scan a card to play its song.')}
+else{window.onYouTubeIframeAPIReady=()=>{$('disc').disabled=false;$('disc').textContent='Play'};$('disc').onclick=play;
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>say('YouTube could not load. Check your connection.');document.head.append(s)}
+</script></body></html>

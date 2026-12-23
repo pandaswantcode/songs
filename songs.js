@@ -144,5 +144,16 @@ window.SONGS = {
   "2knh": ["-Ji7p002VfA", 146, 10],
   "ythn": ["gS4gsGD53dU", 0, 8],
   "rapg": ["m8bU-knzlP4", 50, 9],
-  "br7z": ["-Jj4s9I-53g", 0, 10]
+  "br7z": ["-Jj4s9I-53g", 0, 10],
+  "5cjz": ["KIYiGA_rIls", 72, 8],
+  "jpwz": ["C27NShgTQE4", 0, 5],
+  "5x9x": ["cbX8s4qcbnA", 128, 9],
+  "nnkf": ["rjOhZZyn30k", 74, 7],
+  "umkv": ["6k8cpUkKK4c", 33, 8],
+  "stth": ["UlANZSYZ2Js", 0, 6],
+  "ttmg": ["vzJSoS12NJA", 142, 6],
+  "92n4": ["wutzv7JjX7k", 35, 7],
+  "5bv5": ["pnZbiKKydWU", 84, 9],
+  "g2vx": ["UsR08cY8k0A", 150, 10],
+  "qhqc": ["tKml80alH3Y", 88, 8]
 };

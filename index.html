@@ -4,34 +4,87 @@
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex">
 <title>Mystery song</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#111;color:#fff;font:18px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;text-align:center}
-#disc{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;border:0;color:#111;font:800 24px system-ui;cursor:pointer;background:radial-gradient(circle,#fff 0 31%,transparent 31.5%),repeating-radial-gradient(circle,#000 0 4px,#3a3a3a 4px 5px);box-shadow:0 0 0 3px #fff}
-#disc:focus-visible{outline:4px solid #ffd23f;outline-offset:6px}#disc:disabled{opacity:.5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:#111;color:#fff;font:18px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;text-align:center}
+button{font:inherit;cursor:pointer}button:focus-visible{outline:4px solid #ffd23f;outline-offset:6px}
+#disc{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;border:0;padding:0;color:#111;font:800 22px/1.15 system-ui;background:radial-gradient(circle,#fff 0 31%,transparent 31.5%),repeating-radial-gradient(circle,#000 0 4px,#3a3a3a 4px 5px);box-shadow:0 0 0 3px #fff}
+#disc span{display:block;width:40%;margin:auto}#disc:disabled{opacity:.5}
+#alt{min-height:48px;padding:10px 22px;border:2px solid #fff;border-radius:24px;background:none;color:#fff;font-weight:600}
 #box{width:min(100%,480px);aspect-ratio:16/9}#box iframe{width:100%;height:100%;border:0}
-p{margin:0;max-width:32ch}#bar{width:min(100%,480px);height:8px;background:#444;border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#fff}
+#cam{position:relative;width:min(100%,360px);aspect-ratio:1;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 0 0 3px #fff}
+#cam video{width:100%;height:100%;object-fit:cover;display:block}#cam i{position:absolute;inset:18%;border:3px dashed #fff;border-radius:12px}
+p{margin:0;max-width:34ch}#bar{width:min(100%,480px);height:8px;background:#444;border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#fff}
 [hidden]{display:none!important}
 </style></head><body>
-<button id="disc" disabled>Loading</button>
-<p id="msg">Tap play, then turn the phone face down. The video shows the song's name.</p>
+<button id="disc"><span id="lab">Scan</span></button>
+<div id="cam" hidden><video id="vid" muted playsinline></video><i></i></div>
+<p id="msg" role="status"></p>
 <div id="box" hidden><div id="yt"></div></div><div id="bar" hidden><i></i></div>
+<button id="alt" hidden></button>
 <script src="songs.js"></script>
 <script>
-const $=id=>document.getElementById(id),code=(location.search.slice(1)||location.hash.slice(1)).toLowerCase(),song=window.SONGS&&SONGS[code];
-let player,tick;
+const $=id=>document.getElementById(id),SONGS_=window.SONGS||{};
+let code='',song=null,player=null,tick=0,ready=false,stream=null,scanId=0,loop=0;
 const say=t=>$('msg').textContent=t;
-function finish(text){clearInterval(tick);if(player){player.destroy();player=null}$('box').innerHTML='<div id="yt"></div>';$('box').hidden=$('bar').hidden=true;$('disc').hidden=false;$('disc').disabled=false;$('disc').textContent='Play again';say(text)}
+const READY="Tap play, then turn the phone face down. The video shows the song's name.";
+function disc(label,fn,off){$('disc').hidden=!label;$('lab').textContent=label||'';$('disc').disabled=!!off;$('disc').onclick=fn}
+function alt(label,fn){$('alt').hidden=!label;$('alt').textContent=label||'';$('alt').onclick=fn}
+const find=c=>Object.prototype.hasOwnProperty.call(SONGS_,c)?SONGS_[c]:null;
+
+// ---- screens ----
+function home(text){song=null;disc('Scan',scan);alt();say(text||'Tap Scan and point the camera at a card.')}
+function load(c){code=c;song=find(c);showPlay()}
+function showPlay(){disc(ready?'Play':'Loading',play,!ready);alt('Scan a different card',scan);say(READY)}
+
+// ---- player ----
+function stopPlayer(){clearInterval(tick);if(player){player.destroy();player=null}$('box').innerHTML='<div id="yt"></div>';$('box').hidden=$('bar').hidden=true}
+function finish(text){stopPlayer();disc('Scan next',scan);alt('Play again',play);say(text)}
 function play(){
-  const [id,start,len]=song;$('disc').hidden=true;$('box').hidden=$('bar').hidden=false;$('bar').firstChild.style.width=0;
+  const [id,start,len]=song;disc();alt();$('box').hidden=$('bar').hidden=false;$('bar').firstChild.style.width=0;
   say('Turn the phone face down. If nothing plays, tap the video.');
   player=new YT.Player('yt',{videoId:id,host:'https://www.youtube-nocookie.com',playerVars:{autoplay:1,start,playsinline:1,controls:0,rel:0,fs:0,disablekb:1,iv_load_policy:3,origin:location.origin},events:{
     onReady:e=>e.target.playVideo(),
-    onError:e=>finish('This video is unavailable (error '+e.data+'). Draw another card.'),
+    onError:e=>finish('This video is unavailable (error '+e.data+'). Scan another card.'),
     onStateChange:e=>{if(e.data===0)finish('Time is up. What year was it?')}}});
   tick=setInterval(()=>{if(!player||!player.getCurrentTime||player.getPlayerState()!==1)return;
     const t=player.getCurrentTime()-start;if(t<0)return;$('bar').firstChild.style.width=Math.min(100,t/len*100)+'%';
     if(t>=len)finish('Time is up. What year was it?')},200);
 }
-if(!song){$('disc').hidden=true;say(code?'This card was not recognised.':'Scan a card to play its song.')}
-else{window.onYouTubeIframeAPIReady=()=>{$('disc').disabled=false;$('disc').textContent='Play'};$('disc').onclick=play;
-  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>say('YouTube could not load. Check your connection.');document.head.append(s)}
+
+// ---- scanner ----
+let lib=null;
+const getLib=()=>lib||(lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.integrity='sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{lib=null;s.remove();no(new Error('lib'))};document.head.append(s)}));
+function stopCam(){scanId++;clearTimeout(loop);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('vid').srcObject=null;$('cam').hidden=true}
+function cancelScan(){stopCam();song?showPlay():home()}
+// Only card links are accepted; the scanned address itself is never opened.
+function cardCode(text){try{const u=new URL(text);return /(^|\.)github\.io$/.test(u.hostname)&&/^\/songs\/?(index\.html)?$/.test(u.pathname)?u.search.slice(1).toLowerCase():null}catch(e){return null}}
+async function scan(){
+  stopPlayer();stopCam();const me=scanId;disc();alt('Cancel',cancelScan);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){home('This browser cannot use the camera here. Open this page in Safari or Chrome.');return}
+  say('Allow camera access if your phone asks.');
+  let s;
+  try{[s]=await Promise.all([navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}}).then(x=>{if(me!==scanId)x.getTracks().forEach(t=>t.stop());else stream=x;return x}),getLib()])}
+  catch(e){if(me!==scanId)return;stopCam();
+    home(e.message==='lib'?'The scanner could not load. Check your connection and try again.':e.name==='NotAllowedError'?'Camera access is off. Allow the camera for this site in your browser settings, then tap Scan.':e.name==='NotFoundError'?'No camera was found on this device.':'The camera could not start. Close other apps using it, then tap Scan.');return}
+  if(me!==scanId)return;
+  const v=$('vid');v.srcObject=s;$('cam').hidden=false;say('Point the camera at the code on a card.');
+  try{await v.play()}catch(e){}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),N=cv.width=cv.height=480;
+  (function look(){
+    if(me!==scanId)return;
+    if(v.readyState>=2&&v.videoWidth){
+      const q=Math.min(v.videoWidth,v.videoHeight);cx.drawImage(v,(v.videoWidth-q)/2,(v.videoHeight-q)/2,q,q,0,0,N,N);
+      const r=jsQR(cx.getImageData(0,0,N,N).data,N,N,{inversionAttempts:'dontInvert'});
+      if(r&&r.data){const c=cardCode(r.data);
+        if(c&&find(c)){stopCam();try{history.replaceState(null,'',location.pathname+'?'+c)}catch(e){}if(navigator.vibrate)navigator.vibrate(60);load(c);return}
+        say(c===null?'That code is not one of these cards.':'This card was not recognised. Reload the page and try again.')}
+    }
+    loop=setTimeout(look,120)})();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('alt').hidden&&$('alt').textContent==='Cancel'&&stream)cancelScan()});
+
+// ---- start ----
+window.onYouTubeIframeAPIReady=()=>{ready=true;if(song&&$('lab').textContent==='Loading'&&!$('disc').hidden)showPlay()};
+{const c=(location.search.slice(1)||location.hash.slice(1)).toLowerCase();
+ if(find(c))load(c);else home(c?'This card was not recognised. Tap Scan to try a card.':'');
+ const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>say('YouTube could not load. Check your connection.');document.head.append(s)}
 </script></body></html>
